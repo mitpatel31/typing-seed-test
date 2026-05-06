@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>TypeForge — Professional Typing Speed Test</title>
+    
+    <!-- Firebase SDKs -->
+    <script type="module">
+        // ==================== FIREBASE CONFIGURATION ====================
+        // 🔴 IMPORTANT: Replace this with YOUR Firebase config from Step 2
+        // Go to: Firebase Console → Project Settings → General → Your apps
+        
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",           // Get from Firebase Console
+            authDomain: "YOUR_PROJECT.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+        
+        // Initialize Firebase
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, collection, addDoc, query, where, getDocs, orderBy, limit, doc, setDoc, getDoc, updateDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const googleProvider = new GoogleAuthProvider();
+        
+        // Make available globally
+        window.auth = auth;
+        window.db = db;
+        window.googleProvider = googleProvider;
+        window.signInWithEmailAndPassword = signInWithEmailAndPassword;
+        window.createUserWithEmailAndPassword = createUserWithEmailAndPassword;
+        window.signOut = signOut;
+        window.onAuthStateChanged = onAuthStateChanged;
+        window.getFirestore = () => db;
+        window.getDocs = getDocs;
+        window.getDoc = getDoc;
+        window.setDoc = setDoc;
+        window.updateDoc = updateDoc;
+        window.addDoc = addDoc;
+        window.collection = collection;
+        window.query = query;
+        window.where = where;
+        window.orderBy = orderBy;
+        window.limit = limit;
+        window.doc = doc;
+        window.arrayUnion = arrayUnion;
+    </script>
+    
+    <!-- Chart.js for graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --bg: #0a0a0f;
+            --bg2: #111118;
+            --bg3: #1a1a24;
+            --bg4: #222230;
+            --surface: #0f0f17;
+            --border: rgba(255,255,255,0.06);
+            --border2: rgba(255,255,255,0.1);
+            --accent: #6366f1;
+            --accent2: #818cf8;
+            --accent-soft: rgba(99,102,241,0.15);
+            --accent-glow: rgba(99,102,241,0.3);
+            --text: #f1f3f5;
+            --text2: #9ca3af;
+            --text3: #6b7280;
+            --correct: #10b981;
+            --error: #ef4444;
+            --error-bg: rgba(239,68,68,0.1);
+            --warn: #f59e0b;
+            --success: #10b981;
+            --radius: 16px;
+            --radius-sm: 10px;
+            --font-mono: 'SF Mono', 'Fira Code', 'Courier New', monospace;
+            --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .light {
+            --bg: #f8fafc;
+            --bg2: #f1f5f9;
+            --bg3: #e2e8f0;
+            --bg4: #cbd5e1;
+            --surface: #ffffff;
+            --border: rgba(0,0,0,0.08);
+            --border2: rgba(0,0,0,0.12);
+            --accent: #4f46e5;
+            --accent2: #6366f1;
+            --accent-soft: rgba(79,70,229,0.1);
+            --text: #0f172a;
+            --text2: #475569;
+            --text3: #94a3b8;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            transition: all var(--transition);
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg3); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 10px; }
+        
+        /* Header */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 2rem;
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(20px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(var(--bg-rgb), 0.8);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            text-decoration: none;
+            color: var(--text);
+        }
+        
+        .logo-icon {
+            width: 38px;
+            height: 38px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+        
+        .logo span { color: var(--accent2); }
+        
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .theme-toggle, .google-btn-header {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: 1px solid var(--border2);
+            background: var(--bg3);
+            color: var(--text2);
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: all var(--transition);
+        }
+        
+        .theme-toggle:hover, .google-btn-header:hover {
+            background: var(--bg4);
+            color: var(--text);
+            transform: scale(1.02);
+        }
+        
+        .btn {
+            padding: 8px 18px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all var(--transition);
+            border: 1px solid transparent;
+        }
+        
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: var(--accent2);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px var(--accent-glow);
+        }
+        
+        .btn-secondary {
+            background: var(--bg3);
+            color: var(--text2);
+            border-color: var(--border2);
+        }
+        
+        .btn-secondary:hover {
+            background: var(--bg4);
+            color: var(--text);
+        }
+        
+        .btn-outline {
+            background: transparent;
+            border-color: var(--border2);
+            color: var(--text2);
+        }
+        
+        .btn-outline:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+        
+        /* Main Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        /* Hero Section */
+        .hero {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        
+        .hero h1 {
+            font-size: clamp(2rem, 5vw, 3rem);
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--text) 30%, var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+        
+        .hero p {
+            color: var(--text2);
+            font-size: 1rem;
+        }
+        
+        /* Controls */
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .difficulty-group, .mode-group {
+            display: flex;
+            gap: 0.5rem;
+            background: var(--bg3);
+            padding: 0.25rem;
+            border-radius: 12px;
+        }
+        
+        .difficulty-btn, .mode-btn {
+            padding: 0.5rem 1.2rem;
+            border: none;
+            background: transparent;
+            color: var(--text2);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all var(--transition);
+        }
+        
+        .difficulty-btn.active, .mode-btn.active {
+            background: var(--accent);
+            color: white;
+        }
+        
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.2rem;
+            text-align: center;
+            transition: all var(--transition);
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent-soft);
+        }
+        
+        .stat-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text3);
+            margin-bottom: 0.3rem;
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+        
+        .stat-value.wpm { color: var(--accent2); }
+        .stat-value.accuracy { color: var(--correct); }
+        
+        /* Timer & Progress */
+        .timer-section {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .timer-ring {
+            position: relative;
+            width: 60px;
+            height: 60px;
+        }
+        
+        .timer-ring svg {
+            transform: rotate(-90deg);
+        }
+        
+        .ring-bg {
+            fill: none;
+            stroke: var(--bg3);
+            stroke-width: 4;
+        }
+        
+        .ring-progress {
+            fill: none;
+            stroke: var(--accent);
+            stroke-width: 4;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.3s linear;
+        }
+        
+        .timer-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+        
+        .progress-bar {
+            flex: 1;
+            height: 6px;
+            background: var(--bg3);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            width: 0%;
+            transition: width 0.2s ease;
+        }
+        
+        /* Typing Area */
+        .typing-area {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 2rem;
+            margin-bottom: 1rem;
+            position: relative;
+            cursor: text;
+        }
+        
+        .typing-area.focused {
+            border-color: var(--accent-glow);
+            box-shadow: 0 0 0 3px var(--accent-soft);
+        }
+        
+        .text-display {
+            font-family: var(--font-mono);
+            font-size: clamp(1rem, 2vw, 1.2rem);
+            line-height: 1.8;
+            color: var(--text3);
+            white-space: pre-wrap;
+            word-break: break-word;
+            user-select: none;
+        }
+        
+        .char {
+            display: inline;
+            transition: all 0.05s;
+        }
+        
+        .char.correct {
+            color: var(--text);
+        }
+        
+        .char.error {
+            color: var(--error);
+            background: var(--error-bg);
+            border-radius: 3px;
+        }
+        
+        .char.cursor {
+            position: relative;
+        }
+        
+        .char.cursor::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--accent);
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+        
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            cursor: pointer;
+            transition: opacity 0.3s;
+        }
+        
+        .light .overlay {
+            background: rgba(255,255,255,0.8);
+        }
+        
+        .overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        /* Keyboard Heatmap */
+        .heatmap {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.2rem;
+            margin-top: 1rem;
+        }
+        
+        .keyboard {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .kb-row {
+            display: flex;
+            gap: 0.3rem;
+            justify-content: center;
+        }
+        
+        .kb-key {
+            width: 40px;
+            height: 40px;
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            font-weight: 600;
+            position: relative;
+            transition: all 0.2s;
+        }
+        
+        .kb-key.hot {
+            background: rgba(239,68,68,0.3);
+            border-color: var(--error);
+            color: var(--error);
+        }
+        
+        .key-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: var(--error);
+            color: white;
+            font-size: 0.65rem;
+            padding: 2px 5px;
+            border-radius: 10px;
+            font-weight: 700;
+        }
+        
+        /* Dashboard */
+        .dashboard {
+            display: none;
+        }
+        
+        .dashboard.active {
+            display: block;
+        }
+        
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .user-info h2 {
+            font-size: 1.5rem;
+            margin-bottom: 0.2rem;
+        }
+        
+        .user-info p {
+            color: var(--text2);
+            font-size: 0.85rem;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .tab {
+            padding: 0.6rem 1.2rem;
+            background: var(--bg3);
+            border: none;
+            border-radius: 10px;
+            color: var(--text2);
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+        
+        .tab.active {
+            background: var(--accent);
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .suggestion-card {
+            background: var(--bg3);
+            border-radius: var(--radius-sm);
+            padding: 1rem;
+            margin-bottom: 0.8rem;
+            border-left: 3px solid var(--accent);
+        }
+        
+        .leaderboard-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .leaderboard-table th,
+        .leaderboard-table td {
+            padding: 0.8rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.8rem;
+            background: var(--bg3);
+            border-radius: var(--radius-sm);
+            margin-bottom: 0.5rem;
+        }
+        
+        /* Modal */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+        
+        .modal.open {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .modal-content {
+            background: var(--bg2);
+            border-radius: var(--radius);
+            padding: 2rem;
+            max-width: 450px;
+            width: 90%;
+            transform: scale(0.9);
+            transition: transform 0.3s;
+        }
+        
+        .modal.open .modal-content {
+            transform: scale(1);
+        }
+        
+        .modal-content h3 {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 0.8rem;
+            background: var(--bg3);
+            border: 1px solid var(--border2);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 0.9rem;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        
+        .rating-stars {
+            display: flex;
+            gap: 0.5rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+            justify-content: center;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--surface);
+            border-left: 3px solid var(--success);
+            padding: 0.8rem 1.2rem;
+            border-radius: 8px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            transform: translateX(400px);
+            transition: transform 0.3s;
+            z-index: 1100;
+        }
+        
+        .toast.show {
+            transform: translateX(0);
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container { padding: 1rem; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .kb-key { width: 32px; height: 32px; font-size: 0.7rem; }
+            .typing-area { padding: 1rem; }
+        }
+        
+        /* Action Buttons */
+        .action-buttons {
+            display: flex;
+            gap: 0.8rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+        
+        .test-section {
+            display: block;
+        }
+        
+        .test-section.hidden {
+            display: none;
+        }
+        
+        /* Results Modal */
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+        
+        .result-card {
+            background: var(--bg3);
+            border-radius: var(--radius-sm);
+            padding: 1rem;
+            text-align: center;
+        }
+        
+        .result-card .value {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+        
+        .new-best {
+            text-align: center;
+            padding: 0.5rem;
+            background: var(--accent-soft);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            color: var(--accent2);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <a class="logo" href="#" onclick="showTestSection()">
+        <div class="logo-icon">⌨️</div>
+        Type<span>Forge</span>
+    </a>
+    <div class="header-right">
+        <div style="display: flex; align-items: center; gap: 0.3rem; background: var(--accent-soft); padding: 0.4rem 0.8rem; border-radius: 10px;">
+            <span>🏆</span>
+            <strong id="best-display">—</strong>
+            <span style="font-size: 0.7rem;">WPM</span>
+        </div>
+        <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">🌙</button>
+        <button class="google-btn-header" onclick="signInWithGoogle()" id="googleBtn" style="width: auto; padding: 0 1rem;">G</button>
+        <div id="authButtons">
+            <button class="btn btn-outline" onclick="openAuthModal('login')">Login</button>
+            <button class="btn btn-primary" onclick="openAuthModal('signup')">Sign Up</button>
+        </div>
+        <div id="userMenu" style="display: none;">
+            <button class="btn btn-primary" onclick="showDashboard()">
+                <span id="userNameShort"></span>
+            </button>
+        </div>
+    </div>
+</header>
+
+<div class="container">
+    <!-- Test Section -->
+    <div id="testSection" class="test-section">
+        <div class="hero">
+            <h1>Master Your Typing Speed</h1>
+            <p>Track progress, compete globally, and improve with AI suggestions</p>
+        </div>
+        
+        <div class="controls">
+            <div class="difficulty-group">
+                <button class="difficulty-btn active" data-diff="easy">Easy</button>
+                <button class="difficulty-btn" data-diff="medium">Medium</button>
+                <button class="difficulty-btn" data-diff="hard">Hard</button>
+            </div>
+            <div class="mode-group">
+                <button class="mode-btn active" data-mode="timed">⏱ Timed</button>
+                <button class="mode-btn" data-mode="practice">✏️ Practice</button>
+            </div>
+        </div>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">WPM</div>
+                <div class="stat-value wpm" id="wpmDisplay">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Accuracy</div>
+                <div class="stat-value accuracy" id="accuracyDisplay">100%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Errors</div>
+                <div class="stat-value" id="errorDisplay">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Characters</div>
+                <div class="stat-value" id="charDisplay">0</div>
+            </div>
+        </div>
+        
+        <div class="timer-section">
+            <div class="timer-ring">
+                <svg width="60" height="60" viewBox="0 0 60 60">
+                    <circle class="ring-bg" cx="30" cy="30" r="26" stroke-width="4" fill="none"/>
+                    <circle class="ring-progress" id="timerRing" cx="30" cy="30" r="26" stroke-width="4" fill="none" stroke-dasharray="163.36" stroke-dashoffset="0"/>
+                </svg>
+                <div class="timer-text" id="timerText">60</div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+        
+        <div class="typing-area" id="typingArea">
+            <div class="text-display" id="textDisplay"></div>
+            <div class="overlay" id="typingOverlay" onclick="startTestFromOverlay()">
+                <span>🎯</span>
+                <span>Click here or press any key to start</span>
+            </div>
+        </div>
+        
+        <div class="action-buttons">
+            <button class="btn btn-primary" onclick="resetAndStart()">🔄 New Test</button>
+            <button class="btn btn-secondary" id="pauseBtn" onclick="togglePause()" disabled>⏸ Pause</button>
+        </div>
+        
+        <div class="heatmap">
+            <div style="font-size: 0.7rem; text-transform: uppercase; color: var(--text3); margin-bottom: 0.8rem;">
+                📊 Mistake Heatmap
+            </div>
+            <div class="keyboard" id="keyboard"></div>
+        </div>
+    </div>
+    
+    <!-- Dashboard Section -->
+    <div id="dashboardSection" class="dashboard">
+        <div class="dashboard-header">
+            <div class="user-info">
+                <h2>Welcome, <span id="dashboardUserName">User</span>! 👋</h2>
+                <p>Track your progress and improve your typing skills</p>
+            </div>
+            <button class="btn btn-secondary" onclick="logout()">🚪 Logout</button>
+        </div>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total Tests</div>
+                <div class="stat-value" id="totalTests">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Avg WPM</div>
+                <div class="stat-value wpm" id="avgWpm">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Best WPM</div>
+                <div class="stat-value wpm" id="bestWpmStat">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Avg Accuracy</div>
+                <div class="stat-value accuracy" id="avgAccuracyStat">0%</div>
+            </div>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" data-tab="progress">📈 Progress</button>
+            <button class="tab" data-tab="suggestions">💡 Suggestions</button>
+            <button class="tab" data-tab="history">📜 History</button>
+            <button class="tab" data-tab="leaderboard">🏆 Leaderboard</button>
+            <button class="tab" data-tab="feedback">💬 Feedback</button>
+        </div>
+        
+        <div id="progressTab" class="tab-content active">
+            <canvas id="progressChart" style="max-height: 300px; width: 100%;"></canvas>
+        </div>
+        
+        <div id="suggestionsTab" class="tab-content">
+            <div id="suggestionsList"></div>
+        </div>
+        
+        <div id="historyTab" class="tab-content">
+            <div id="historyList"></div>
+        </div>
+        
+        <div id="leaderboardTab" class="tab-content">
+            <select id="leaderboardDiff" style="margin-bottom: 1rem; padding: 0.5rem; background: var(--bg3); border: 1px solid var(--border); color: var(--text); border-radius: 8px;">
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+            </select>
+            <table class="leaderboard-table">
+                <thead>
+                    <tr><th>Rank</th><th>User</th><th>WPM</th><th>Accuracy</th></tr>
+                </thead>
+                <tbody id="leaderboardBody"></tbody>
+            </table>
+        </div>
+        
+        <div id="feedbackTab" class="tab-content">
+            <div class="stat-card" style="text-align: left;">
+                <p style="margin-bottom: 1rem;">Help us improve TypeForge! Share your experience.</p>
+                <div class="rating-stars" id="feedbackStars">
+                    <span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span>
+                </div>
+                <textarea id="feedbackMessage" placeholder="Your feedback..." style="width: 100%; margin: 1rem 0; padding: 0.8rem; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; color: var(--text);"></textarea>
+                <button class="btn btn-primary" onclick="submitFeedback()">Submit Feedback</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Auth Modal -->
+<div id="authModal" class="modal">
+    <div class="modal-content">
+        <h3 id="authModalTitle">Login to TypeForge</h3>
+        <form id="authForm" onsubmit="handleAuth(event)">
+            <div id="nameField" class="form-group" style="display: none;">
+                <input type="text" id="authName" placeholder="Full Name">
+            </div>
+            <div class="form-group">
+                <input type="email" id="authEmail" placeholder="Email" required>
+            </div>
+            <div class="form-group">
+                <input type="password" id="authPassword" placeholder="Password" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;" id="authSubmitBtn">Login</button>
+        </form>
+        <div style="text-align: center; margin-top: 1rem;">
+            <a href="#" onclick="toggleAuthMode()" id="authToggleLink">Don't have an account? Sign Up</a>
+        </div>
+        <button class="btn btn-secondary" style="width: 100%; margin-top: 0.5rem;" onclick="closeAuthModal()">Cancel</button>
+    </div>
+</div>
+
+<!-- Results Modal -->
+<div id="resultsModal" class="modal">
+    <div class="modal-content">
+        <h3 id="resultEmoji">🎉 Test Complete!</h3>
+        <div id="newBestBadge" class="new-best" style="display: none;">🏆 New Personal Best!</div>
+        <div class="results-grid">
+            <div class="result-card"><div class="stat-label">WPM</div><div class="value" id="resultWpm">0</div></div>
+            <div class="result-card"><div class="stat-label">Accuracy</div><div class="value" id="resultAcc">0%</div></div>
+            <div class="result-card"><div class="stat-label">Time</div><div class="value" id="resultTime">0s</div></div>
+            <div class="result-card"><div class="stat-label">Errors</div><div class="value" id="resultErrors">0</div></div>
+        </div>
+        <div class="action-buttons">
+            <button class="btn btn-primary" onclick="closeResultsModal(); resetAndStart();">Try Again</button>
+            <button class="btn btn-secondary" onclick="closeResultsModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+    // ==================== GLOBAL STATE ====================
+    let currentUser = null;
+    let progressChart = null;
+    
+    // Test state
+    let testState = {
+        difficulty: 'easy',
+        mode: 'timed',
+        text: '',
+        typed: '',
+        started: false,
+        running: false,
+        paused: false,
+        finished: false,
+        timer: null,
+        timeLeft: 60,
+        totalTime: 60,
+        elapsed: 0,
+        errors: 0,
+        errorMap: {},
+        textIndex: 0
+    };
+    
+    // Text samples
+    const TEXTS = {
+        easy: [
+            "The sun rises in the east and sets in the west. Birds sing in the morning. The world is full of beautiful things to see and experience every single day.",
+            "She walked to the park and sat on the bench. The weather was perfect. She read her favorite book while listening to the birds singing.",
+            "Technology has changed the way we live and work. Computers and smartphones make our lives easier and more connected than ever before."
+        ],
+        medium: [
+            "Human creativity flourishes when curiosity is encouraged and failure is seen as learning. The greatest inventions often began as happy accidents or unexpected discoveries during experiments.",
+            "The digital revolution has transformed communication across the globe. Social networks connect billions, yet loneliness is more common than ever. This paradox raises important questions about technology's impact.",
+            "Mountain ecosystems are fragile environments housing unique species. Climate change pushes these species higher up slopes, compressing habitats and threatening survival."
+        ],
+        hard: [
+            "Quantum entanglement remains one of physics's most puzzling phenomena. When particles become entangled, measuring one instantly affects the other regardless of distance, challenging our understanding of causality and information transfer.",
+            "The epistemological foundations of empirical science rest on falsifiability as a demarcation criterion. Hypotheses that cannot be refuted by any observation offer no predictive power about natural phenomena.",
+            "Byzantine fault tolerance in distributed systems enables networks to function despite arbitrary node behavior. Achieving consensus requires that no more than one-third of nodes be faulty, derived from the three-generals problem."
+        ]
+    };
+    
+    const DURATIONS = { easy: 60, medium: 60, hard: 90 };
+    
+    // ==================== INITIALIZATION ====================
+    function init() {
+        buildKeyboard();
+        loadNewText();
+        attachEventListeners();
+        setupAuthListener();
+        loadBestDisplay();
+        loadTheme();
+    }
+    
+    function attachEventListeners() {
+        document.querySelectorAll('.difficulty-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.difficulty-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                testState.difficulty = btn.dataset.diff;
+                resetTest();
+                loadNewText();
+            });
+        });
+        
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                testState.mode = btn.dataset.mode;
+                resetTest();
+            });
+        });
+        
+        document.getElementById('typingArea').addEventListener('click', (e) => {
+            if (!testState.started && !e.target.closest('.overlay')) {
+                startTest();
+            }
+        });
+        
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (testState.running && !testState.finished) togglePause();
+            }
+            if (!testState.started && !testState.finished && e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+                startTest();
+            }
+        });
+    }
+    
+    function loadNewText() {
+        const texts = TEXTS[testState.difficulty];
+        testState.text = texts[testState.textIndex % texts.length];
+        testState.textIndex++;
+        renderText();
+    }
+    
+    function renderText() {
+        const display = document.getElementById('textDisplay');
+        display.innerHTML = testState.text.split('').map((ch, i) => 
+            `<span class="char" data-char="${i}">${ch === ' ' ? '&nbsp;' : ch}</span>`
+        ).join('');
+    }
+    
+    function buildKeyboard() {
+        const rows = [
+            ['q','w','e','r','t','y','u','i','o','p'],
+            ['a','s','d','f','g','h','j','k','l'],
+            ['z','x','c','v','b','n','m']
+        ];
+        const keyboard = document.getElementById('keyboard');
+        keyboard.innerHTML = '';
+        rows.forEach(row => {
+            const rowDiv = document.createElement('div');
+            rowDiv.className = 'kb-row';
+            row.forEach(key => {
+                const keyDiv = document.createElement('div');
+                keyDiv.className = 'kb-key';
+                keyDiv.textContent = key;
+                keyDiv.id = `key-${key}`;
+                rowDiv.appendChild(keyDiv);
+            });
+            keyboard.appendChild(rowDiv);
+        });
+    }
+    
+    // ==================== TYPING LOGIC ====================
+    let currentInput = '';
+    
+    function startTestFromOverlay() {
+        document.getElementById('typingOverlay').classList.add('hidden');
+        startTest();
+    }
+    
+    function startTest() {
+        if (testState.started) return;
+        
+        testState.started = true;
+        testState.running = true;
+        testState.paused = false;
+        testState.finished = false;
+        testState.typed = '';
+        testState.errors = 0;
+        testState.errorMap = {};
+        testState.elapsed = 0;
+        testState.totalTime = testState.mode === 'timed' ? DURATIONS[testState.difficulty] : 999;
+        testState.timeLeft = testState.totalTime;
+        currentInput = '';
+        
+        document.getElementById('typingArea').classList.add('focused');
+        document.getElementById('pauseBtn').disabled = false;
+        
+        if (testState.mode === 'timed') {
+            testState.timer = setInterval(tick, 1000);
+        } else {
+            testState.timer = setInterval(() => {
+                if (testState.running && !testState.paused) {
+                    testState.elapsed++;
+                    updateTimerDisplay();
+                }
+            }, 1000);
+        }
+        
+        // Add input listener
+        document.addEventListener('keydown', handleKeyPress);
+    }
+    
+    function handleKeyPress(e) {
+        if (!testState.running || testState.paused || testState.finished) return;
+        if (e.key === 'Backspace') {
+            e.preventDefault();
+            if (currentInput.length > 0) {
+                currentInput = currentInput.slice(0, -1);
+                updateTypingDisplay();
+            }
+        } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+            e.preventDefault();
+            currentInput += e.key;
+            updateTypingDisplay();
+            
+            // Check if completed
+            if (currentInput.length >= testState.text.length) {
+                finishTest();
+            }
+        }
+    }
+    
+    function updateTypingDisplay() {
+        testState.typed = currentInput;
+        const spans = document.querySelectorAll('#textDisplay .char');
+        let errors = 0;
+        
+        for (let i = 0; i < spans.length; i++) {
+            spans[i].classList.remove('correct', 'error', 'cursor');
+            if (i < currentInput.length) {
+                const isCorrect = currentInput[i] === testState.text[i];
+                if (isCorrect) {
+                    spans[i].classList.add('correct');
+                } else {
+                    spans[i].classList.add('error');
+                    errors++;
+                    const wrongChar = currentInput[i].toLowerCase();
+                    if (/[a-z]/i.test(wrongChar)) {
+                        testState.errorMap[wrongChar] = (testState.errorMap[wrongChar] || 0) + 1;
+                    }
+                }
+            } else if (i === currentInput.length) {
+                spans[i].classList.add('cursor');
+            }
+        }
+        
+        testState.errors = errors;
+        
+        // Update stats
+        const correctCount = currentInput.length - errors;
+        const accuracy = currentInput.length > 0 ? Math.round((correctCount / currentInput.length) * 100) : 100;
+        const elapsed = testState.elapsed || 1;
+        const words = currentInput.trim().split(/\s+/).filter(w => w.length > 0).length;
+        const wpm = Math.round((words / elapsed) * 60);
+        
+        document.getElementById('wpmDisplay').textContent = wpm || 0;
+        document.getElementById('accuracyDisplay').textContent = accuracy + '%';
+        document.getElementById('errorDisplay').textContent = errors;
+        document.getElementById('charDisplay').textContent = currentInput.length;
+        
+        updateHeatmap();
+        updateProgressBar();
+    }
+    
+    function updateHeatmap() {
+        Object.keys(testState.errorMap).forEach(key => {
+            const keyEl = document.getElementById(`key-${key}`);
+            if (keyEl) {
+                keyEl.classList.add('hot');
+                const count = testState.errorMap[key];
+                let badge = keyEl.querySelector('.key-badge');
+                if (!badge) {
+                    badge = document.createElement('span');
+                    badge.className = 'key-badge';
+                    keyEl.appendChild(badge);
+                }
+                badge.textContent = count > 9 ? '9+' : count;
+            }
+        });
+    }
+    
+    function updateProgressBar() {
+        const progress = (currentInput.length / testState.text.length) * 100;
+        document.getElementById('progressFill').style.width = Math.min(progress, 100) + '%';
+    }
+    
+    function updateTimerDisplay() {
+        const display = testState.mode === 'timed' ? testState.timeLeft : testState.elapsed;
+        document.getElementById('timerText').textContent = display;
+        
+        const circumference = 163.36;
+        let progress = testState.mode === 'timed' 
+            ? testState.timeLeft / testState.totalTime 
+            : 1;
+        document.getElementById('timerRing').style.strokeDashoffset = circumference * (1 - progress);
+    }
+    
+    function tick() {
+        if (!testState.running || testState.paused) return;
+        testState.timeLeft--;
+        testState.elapsed++;
+        updateTimerDisplay();
+        
+        if (testState.timeLeft <= 0) {
+            finishTest();
+        }
+    }
+    
+    function togglePause() {
+        if (!testState.started || testState.finished) return;
+        testState.paused = !testState.paused;
+        const btn = document.getElementById('pauseBtn');
+        btn.textContent = testState.paused ? '▶ Resume' : '⏸ Pause';
+        if (!testState.paused) {
+            document.getElementById('typingArea').classList.add('focused');
+        }
+    }
+    
+    function resetTest() {
+        if (testState.timer) clearInterval(testState.timer);
+        testState = {
+            ...testState,
+            typed: '',
+            started: false,
+            running: false,
+            paused: false,
+            finished: false,
+            timer: null,
+            elapsed: 0,
+            errors: 0,
+            errorMap: {},
+            timeLeft: DURATIONS[testState.difficulty],
+            totalTime: DURATIONS[testState.difficulty]
+        };
+        currentInput = '';
+        document.getElementById('typingArea').classList.remove('focused');
+        document.getElementById('pauseBtn').disabled = true;
+        document.getElementById('pauseBtn').textContent = '⏸ Pause';
+        document.getElementById('typingOverlay').classList.remove('hidden');
+        document.getElementById('wpmDisplay').textContent = '0';
+        document.getElementById('accuracyDisplay').textContent = '100%';
+        document.getElementById('errorDisplay').textContent = '0';
+        document.getElementById('charDisplay').textContent = '0';
+        document.getElementById('timerText').textContent = testState.mode === 'timed' ? DURATIONS[testState.difficulty] : '0';
+        document.getElementById('progressFill').style.width = '0%';
+        document.getElementById('timerRing').style.strokeDashoffset = '0';
+        
+        // Reset keyboard heatmap
+        document.querySelectorAll('.kb-key').forEach(key => {
+            key.classList.remove('hot');
+            const badge = key.querySelector('.key-badge');
+            if (badge) badge.remove();
+        });
+        
+        renderText();
+    }
+    
+    function resetAndStart() {
+        resetTest();
+        loadNewText();
+        setTimeout(() => startTest(), 100);
+    }
+    
+    async function finishTest() {
+        if (testState.finished) return;
+        testState.finished = true;
+        testState.running = false;
+        if (testState.timer) clearInterval(testState.timer);
+        
+        const wpm = parseInt(document.getElementById('wpmDisplay').textContent) || 0;
+        const accuracy = parseInt(document.getElementById('accuracyDisplay').textContent) || 0;
+        const errors = testState.errors;
+        const timeTaken = testState.elapsed || testState.totalTime - testState.timeLeft;
+        
+        // Show results
+        document.getElementById('resultWpm').textContent = wpm;
+        document.getElementById('resultAcc').textContent = accuracy + '%';
+        document.getElementById('resultTime').textContent = timeTaken + 's';
+        document.getElementById('resultErrors').textContent = errors;
+        document.getElementById('resultEmoji').innerHTML = wpm > 50 ? '🚀 Amazing!' : wpm > 30 ? '🎉 Great Job!' : '💪 Keep Practicing!';
+        
+        // Save to Firebase if logged in
+        let isNewBest = false;
+        if (currentUser) {
+            isNewBest = await saveResultToFirebase({
+                wpm, accuracy, errors, timeTaken, 
+                difficulty: testState.difficulty,
+                typedText: currentInput,
+                originalText: testState.text,
+                errorMap: testState.errorMap
+            });
+        }
+        
+        document.getElementById('newBestBadge').style.display = isNewBest ? 'block' : 'none';
+        document.getElementById('resultsModal').classList.add('open');
+        
+        // Update local best display
+        loadBestDisplay();
+    }
+    
+    // ==================== FIREBASE OPERATIONS ====================
+    async function saveResultToFirebase(result) {
+        try {
+            const { addDoc, collection, query, where, getDocs, doc, updateDoc, arrayUnion } = window;
+            const db = window.getFirestore();
+            
+            // Save result
+            const resultData = {
+                userId: currentUser.uid,
+                userEmail: currentUser.email,
+                userName: currentUser.displayName || currentUser.email.split('@')[0],
+                wpm: result.wpm,
+                accuracy: result.accuracy,
+                errors: result.errors,
+                timeTaken: result.timeTaken,
+                difficulty: result.difficulty,
+                typedText: result.typedText.slice(0, 500),
+                errorMap: result.errorMap,
+                date: new Date().toISOString()
+            };
+            
+            await addDoc(collection(db, 'results'), resultData);
+            
+            // Check if it's a personal best
+            const bestQuery = query(collection(db, 'users'), where('userId', '==', currentUser.uid));
+            const snapshot = await getDocs(bestQuery);
+            let currentBest = 0;
+            
+            if (!snapshot.empty) {
+                const userDoc = snapshot.docs[0];
+                const userData = userDoc.data();
+                currentBest = userData.bestWpm?.[result.difficulty] || 0;
+                
+                if (result.wpm > currentBest) {
+                    await updateDoc(doc(db, 'users', userDoc.id), {
+                        [`bestWpm.${result.difficulty}`]: result.wpm,
+                        totalTests: (userData.totalTests || 0) + 1
+                    });
+                    return true;
+                } else {
+                    await updateDoc(doc(db, 'users', userDoc.id), {
+                        totalTests: (userData.totalTests || 0) + 1
+                    });
+                }
+            } else {
+                // Create user document
+                await addDoc(collection(db, 'users'), {
+                    userId: currentUser.uid,
+                    email: currentUser.email,
+                    name: currentUser.displayName || currentUser.email.split('@')[0],
+                    bestWpm: { [result.difficulty]: result.wpm },
+                    totalTests: 1,
+                    createdAt: new Date().toISOString()
+                });
+                return true;
+            }
+        } catch (error) {
+            console.error('Save error:', error);
+        }
+        return false;
+    }
+    
+    async function loadDashboardData() {
+        if (!currentUser) return;
+        
+        try {
+            const { collection, query, where, getDocs, orderBy, limit } = window;
+            const db = window.getFirestore();
+            
+            // Get user's results
+            const resultsQuery = query(
+                collection(db, 'results'),
+                where('userId', '==', currentUser.uid),
+                orderBy('date', 'desc'),
+                limit(20)
+            );
+            const snapshot = await getDocs(resultsQuery);
+            const results = [];
+            snapshot.forEach(doc => results.push({ id: doc.id, ...doc.data() }));
+            
+            // Calculate stats
+            const totalTests = results.length;
+            const avgWpm = results.reduce((sum, r) => sum + r.wpm, 0) / totalTests || 0;
+            const avgAccuracy = results.reduce((sum, r) => sum + r.accuracy, 0) / totalTests || 0;
+            const bestWpm = Math.max(...results.map(r => r.wpm), 0);
+            
+            document.getElementById('totalTests').textContent = totalTests;
+            document.getElementById('avgWpm').textContent = Math.round(avgWpm);
+            document.getElementById('bestWpmStat').textContent = bestWpm;
+            document.getElementById('avgAccuracyStat').textContent = Math.round(avgAccuracy) + '%';
+            document.getElementById('dashboardUserName').textContent = currentUser.displayName?.split(' ')[0] || currentUser.email.split('@')[0];
+            
+            // Render chart
+            const chartData = results.slice().reverse().map(r => r.wpm);
+            renderProgressChart(chartData);
+            
+            // Render history
+            renderHistory(results);
+            
+            // Generate suggestions
+            generateSuggestions(results, avgAccuracy, avgWpm);
+            
+            // Load leaderboard
+            loadLeaderboard('easy');
+            
+        } catch (error) {
+            console.error('Dashboard error:', error);
+        }
+    }
+    
+    function renderProgressChart(data) {
+        const ctx = document.getElementById('progressChart').getContext('2d');
+        if (progressChart) progressChart.destroy();
+        progressChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: data.map((_, i) => `Test ${i + 1}`),
+                datasets: [{
+                    label: 'WPM',
+                    data: data,
+                    borderColor: '#6366f1',
+                    backgroundColor: 'rgba(99,102,241,0.1)',
+                    tension: 0.3,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: { legend: { position: 'top' } }
+            }
+        });
+    }
+    
+    function renderHistory(results) {
+        const container = document.getElementById('historyList');
+        if (results.length === 0) {
+            container.innerHTML = '<p style="text-align: center; color: var(--text2);">No tests completed yet. Start typing!</p>';
+            return;
+        }
+        container.innerHTML = results.slice(0, 10).map(r => `
+            <div class="history-item">
+                <span><strong>${r.wpm} WPM</strong></span>
+                <span>${r.accuracy}%</span>
+                <span>${r.difficulty}</span>
+                <span>${new Date(r.date).toLocaleDateString()}</span>
+            </div>
+        `).join('');
+    }
+    
+    function generateSuggestions(results, avgAccuracy, avgWpm) {
+        const container = document.getElementById('suggestionsList');
+        const suggestions = [];
+        
+        if (results.length === 0) {
+            suggestions.push({ title: '🎯 Welcome!', message: 'Complete your first typing test to get personalized suggestions!' });
+        } else {
+            if (avgAccuracy < 85) {
+                suggestions.push({ title: '🎯 Focus on Accuracy', message: `Your accuracy is ${Math.round(avgAccuracy)}%. Try slowing down a bit to reduce errors. Speed will follow naturally!` });
+            } else if (avgWpm < 40) {
+                suggestions.push({ title: '⚡ Build Your Speed', message: 'Your accuracy is great! Practice with longer texts to improve your typing rhythm.' });
+            } else if (avgWpm > 60 && avgAccuracy > 95) {
+                suggestions.push({ title: '🚀 Advanced Level', message: 'You\'re doing amazing! Try the Hard difficulty texts to challenge yourself.' });
+            }
+            
+            // Find weak keys
+            const allErrors = {};
+            results.forEach(r => {
+                if (r.errorMap) {
+                    Object.entries(r.errorMap).forEach(([key, count]) => {
+                        allErrors[key] = (allErrors[key] || 0) + count;
+                    });
+                }
+            });
+            const weakKeys = Object.entries(allErrors).sort((a,b) => b[1] - a[1]).slice(0, 3);
+            if (weakKeys.length > 0) {
+                suggestions.push({ title: '⌨️ Watch These Keys', message: `You make frequent mistakes on: ${weakKeys.map(k => `"${k[0]}"`).join(', ')}. Practice these keys specifically.` });
+            }
+        }
+        
+        container.innerHTML = suggestions.map(s => `
+            <div class="suggestion-card">
+                <strong>${s.title}</strong>
+                <p style="margin-top: 0.3rem; font-size: 0.85rem;">${s.message}</p>
+            </div>
+        `).join('');
+        
+        if (suggestions.length === 0) {
+            container.innerHTML = '<p style="color: var(--text2);">Keep practicing to get smart suggestions!</p>';
+        }
+    }
+    
+    async function loadLeaderboard(difficulty) {
+        try {
+            const { collection, query, where, orderBy, limit, getDocs } = window;
+            const db = window.getFirestore();
+            
+            const leaderboardQuery = query(
+                collection(db, 'results'),
+                where('difficulty', '==', difficulty),
+                orderBy('wpm', 'desc'),
+                limit(10)
+            );
+            const snapshot = await getDocs(leaderboardQuery);
+            const leaders = [];
+            snapshot.forEach(doc => leaders.push(doc.data()));
+            
+            const tbody = document.getElementById('leaderboardBody');
+            tbody.innerHTML = leaders.map((leader, i) => `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td>${leader.userName || leader.userEmail?.split('@')[0] || 'Anonymous'}</td>
+                    <td><strong>${leader.wpm}</strong></td>
+                    <td>${leader.accuracy}%</td>
+                </tr>
+            `).join('');
+        } catch (error) {
+            console.error('Leaderboard error:', error);
+        }
+    }
+    
+    async function submitFeedback() {
+        if (!currentUser) {
+            showToast('Please login to submit feedback', 'error');
+            openAuthModal('login');
+            return;
+        }
+        
+        const rating = document.querySelector('#feedbackStars .selected')?.textContent || '3';
+        const message = document.getElementById('feedbackMessage').value;
+        
+        if (!message) {
+            showToast('Please enter your feedback', 'error');
+            return;
+        }
+        
+        try {
+            const { addDoc, collection } = window;
+            const db = window.getFirestore();
+            
+            await addDoc(collection(db, 'feedback'), {
+                userId: currentUser.uid,
+                userName: currentUser.displayName || currentUser.email,
+                rating: parseInt(rating),
+                message: message,
+                date: new Date().toISOString()
+            });
+            
+            showToast('Thank you for your feedback!', 'success');
+            document.getElementById('feedbackMessage').value = '';
+            document.querySelectorAll('#feedbackStars span').forEach(s => s.classList.remove('selected'));
+        } catch (error) {
+            showToast('Failed to submit feedback', 'error');
+        }
+    }
+    
+    // ==================== AUTHENTICATION ====================
+    function setupAuthListener() {
+        const { onAuthStateChanged } = window;
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            if (user) {
+                document.getElementById('authButtons').style.display = 'none';
+                document.getElementById('userMenu').style.display = 'block';
+                document.getElementById('userNameShort').textContent = user.displayName?.split(' ')[0] || user.email.split('@')[0];
+                document.getElementById('userNameShort').style.background = 'transparent';
+                document.getElementById('userNameShort').style.padding = '0';
+                loadDashboardData();
+            } else {
+                document.getElementById('authButtons').style.display = 'flex';
+                document.getElementById('userMenu').style.display = 'none';
+                document.getElementById('dashboardSection').classList.remove('active');
+                document.getElementById('testSection').classList.remove('hidden');
+            }
+        });
+    }
+    
+    function openAuthModal(mode) {
+        const modal = document.getElementById('authModal');
+        const title = document.getElementById('authModalTitle');
+        const nameField = document.getElementById('nameField');
+        const submitBtn = document.getElementById('authSubmitBtn');
+        const toggleLink = document.getElementById('authToggleLink');
+        
+        if (mode === 'signup') {
+            title.textContent = 'Create Account';
+            nameField.style.display = 'block';
+            submitBtn.textContent = 'Sign Up';
+            toggleLink.innerHTML = 'Already have an account? Login';
+        } else {
+            title.textContent = 'Login to TypeForge';
+            nameField.style.display = 'none';
+            submitBtn.textContent = 'Login';
+            toggleLink.innerHTML = 'Don\'t have an account? Sign Up';
+        }
+        modal.classList.add('open');
+    }
+    
+    function closeAuthModal() {
+        document.getElementById('authModal').classList.remove('open');
+        document.getElementById('authForm').reset();
+    }
+    
+    function toggleAuthMode() {
+        const title = document.getElementById('authModalTitle');
+        const isLogin = title.textContent.includes('Login');
+        if (isLogin) {
+            openAuthModal('signup');
+        } else {
+            openAuthModal('login');
+        }
+    }
+    
+    async function handleAuth(event) {
+        event.preventDefault();
+        const email = document.getElementById('authEmail').value;
+        const password = document.getElementById('authPassword').value;
+        const isSignup = document.getElementById('authModalTitle').textContent.includes('Create');
+        
+        try {
+            if (isSignup) {
+                const name = document.getElementById('authName').value;
+                const { createUserWithEmailAndPassword, updateProfile } = window;
+                const userCred = await createUserWithEmailAndPassword(auth, email, password);
+                await updateProfile(userCred.user, { displayName: name });
+                showToast('Account created successfully!', 'success');
+            } else {
+                const { signInWithEmailAndPassword } = window;
+                await signInWithEmailAndPassword(auth, email, password);
+                showToast('Logged in successfully!', 'success');
+            }
+            closeAuthModal();
+        } catch (error) {
+            showToast(error.message, 'error');
+        }
+    }
+    
+    async function signInWithGoogle() {
+        try {
+            const { signInWithPopup, googleProvider } = window;
+            await signInWithPopup(auth, googleProvider);
+            showToast('Logged in with Google!', 'success');
+        } catch (error) {
+            showToast(error.message, 'error');
+        }
+    }
+    
+    async function logout() {
+        const { signOut } = window;
+        await signOut(auth);
+        showToast('Logged out', 'success');
+        showTestSection();
+    }
+    
+    // ==================== UI HELPERS ====================
+    function showDashboard() {
+        if (!currentUser) {
+            openAuthModal('login');
+            return;
+        }
+        document.getElementById('testSection').classList.add('hidden');
+        document.getElementById('dashboardSection').classList.add('active');
+        loadDashboardData();
+        
+        // Setup tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab + 'Tab').classList.add('active');
+            });
+        });
+        
+        document.getElementById('leaderboardDiff')?.addEventListener('change', (e) => {
+            loadLeaderboard(e.target.value);
+        });
+        
+        // Setup rating stars
+        setupRatingStars();
+    }
+    
+    function setupRatingStars() {
+        const stars = document.querySelectorAll('#feedbackStars span');
+        stars.forEach((star, index) => {
+            star.addEventListener('click', () => {
+                stars.forEach((s, i) => {
+                    if (i <= index) {
+                        s.classList.add('selected');
+                        s.style.color = '#fbbf24';
+                    } else {
+                        s.classList.remove('selected');
+                        s.style.color = '';
+                    }
+                });
+            });
+        });
+    }
+    
+    function showTestSection() {
+        document.getElementById('testSection').classList.remove('hidden');
+        document.getElementById('dashboardSection').classList.remove('active');
+        resetTest();
+        loadNewText();
+    }
+    
+    function closeResultsModal() {
+        document.getElementById('resultsModal').classList.remove('open');
+        resetTest();
+        loadNewText();
+    }
+    
+    function showToast(message, type = 'info') {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.style.borderLeftColor = type === 'success' ? '#10b981' : '#ef4444';
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+    
+    function loadBestDisplay() {
+        const best = localStorage.getItem('typeforge_best_wpm');
+        if (best) {
+            document.getElementById('best-display').textContent = best;
+        } else {
+            document.getElementById('best-display').textContent = '—';
+        }
+    }
+    
+    function toggleTheme() {
+        document.body.classList.toggle('light');
+        const isLight = document.body.classList.contains('light');
+        localStorage.setItem('theme', isLight ? 'light' : 'dark');
+        document.getElementById('themeToggle').textContent = isLight ? '☀️' : '🌙';
+    }
+    
+    function loadTheme() {
+        const saved = localStorage.getItem('theme');
+        if (saved === 'light') {
+            document.body.classList.add('light');
+            document.getElementById('themeToggle').textContent = '☀️';
+        }
+    }
+    
+    // Make functions global
+    window.startTestFromOverlay = startTestFromOverlay;
+    window.resetAndStart = resetAndStart;
+    window.togglePause = togglePause;
+    window.openAuthModal = openAuthModal;
+    window.closeAuthModal = closeAuthModal;
+    window.handleAuth = handleAuth;
+    window.toggleAuthMode = toggleAuthMode;
+    window.signInWithGoogle = signInWithGoogle;
+    window.logout = logout;
+    window.showDashboard = showDashboard;
+    window.showTestSection = showTestSection;
+    window.closeResultsModal = closeResultsModal;
+    window.submitFeedback = submitFeedback;
+    window.toggleTheme = toggleTheme;
+    
+    // Start!
+    init();
+</script>
+</body>
+</html>
